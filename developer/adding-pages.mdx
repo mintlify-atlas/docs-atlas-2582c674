@@ -1,0 +1,164 @@
+---
+title: "Adding new pages"
+description: "Step-by-step guide to creating new views in the application"
+---
+
+All application pages live in `vista/`. Each page is a PHP file that assembles its HTML by requiring three shared layout partials. Follow the steps below to add a new page.
+
+<Steps>
+  <Step title="Create a new PHP file in vista/">
+    Add a new `.php` file under `vista/`. Use a descriptive lowercase filename.
+
+    ```bash
+    touch vista/empleados.php
+    ```
+  </Step>
+
+  <Step title="Add the session protection block">
+    Paste the session check at the very top of the file, before any output. This ensures unauthenticated users are redirected to the login page.
+
+    ```php
+    <?php
+    session_start();
+    if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+        header('location:login/login.php');
+    }
+    ?>
+    ```
+  </Step>
+
+  <Step title="Require the three layout partials and add your content">
+    After the session block, require the header and sidebar partials, write your page content inside `<div class="page-content">`, then require the footer partial.
+
+    ```php vista/empleados.php
+    <?php
+    session_start();
+    if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+        header('location:login/login.php');
+    }
+    ?>
+
+    <?php require('./layout/topbar.php'); ?>
+    <?php require('./layout/sidebar.php'); ?>
+
+    <div class="page-content">
+        <h2>Empleados</h2>
+        <!-- page content here -->
+    </div>
+    </div>
+
+    <?php require('./layout/footer.php'); ?>
+    ```
+
+    <Note>
+      The second `</div>` after the closing `</div>` of `.page-content` is intentional. `topbar.php` opens `<div id="app">` and this extra closing tag closes it. Every view must include it.
+    </Note>
+  </Step>
+
+  <Step title="Add a link in the sidebar">
+    Open `vista/layout/sidebar.php` and add a new `<li>` entry inside `<ul class="side-menu-list">`. Use an existing entry as a template:
+
+    ```php
+    <li class="red">
+        <a href="empleados.php" class="">
+            <img src="../public/img-inicio/house.png" class="img-inicio" alt="">
+            <span class="lbl">EMPLEADOS</span>
+        </a>
+    </li>
+    ```
+
+    Replace `house.png` with an appropriate icon from `public/img-inicio/` or use a Font Awesome icon instead:
+
+    ```php
+    <li class="red">
+        <a href="empleados.php" class="">
+            <i class="fas fa-users icono-submenu"></i>
+            <span class="lbl">EMPLEADOS</span>
+        </a>
+    </li>
+    ```
+  </Step>
+
+  <Step title="Add a data table (optional)">
+    If your page displays tabular data, give your `<table>` the id `example`. DataTables is initialised automatically in `footer.php` on any element matching `#example`.
+
+    ```php
+    <table id="example" class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Cargo</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- rows here -->
+        </tbody>
+    </table>
+    ```
+
+    <Tip>
+      DataTables is initialised in `footer.php` with Spanish language strings and `responsive: true`. Any table with `id="example"` on the page will automatically get pagination, search, and sorting — no additional JavaScript is required.
+    </Tip>
+  </Step>
+</Steps>
+
+## Complete minimal example
+
+The following is a full working page based on the pattern established by `vista/inicio.php` and `vista/acerca.php`:
+
+```php vista/empleados.php
+<?php
+session_start();
+if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+    header('location:login/login.php');
+}
+?>
+
+<?php require('./layout/topbar.php'); ?>
+<?php require('./layout/sidebar.php'); ?>
+
+<div class="page-content">
+    <h2>Empleados</h2>
+    <!-- page content here -->
+</div>
+</div>
+
+<?php require('./layout/footer.php'); ?>
+```
+
+## Adding a submenu item
+
+For pages that belong to a logical group, you can nest them under a `with-sub` menu item:
+
+```php
+<li class="grey with-sub">
+    <span>
+        <i class="fas fa-users icono-submenu"></i>
+        <span class="lbl">EMPLEADOS</span>
+    </span>
+    <ul>
+        <li>
+            <a href="empleados.php" class="">
+                <i class="fas fa-th-list icono-submenu"></i>
+                <span class="lbl">Lista de empleados</span>
+            </a>
+        </li>
+        <li>
+            <a href="empleados-nuevo.php" class="">
+                <i class="fas fa-plus-square icono-submenu"></i>
+                <span class="lbl">Nuevo empleado</span>
+            </a>
+        </li>
+    </ul>
+</li>
+```
+
+<CardGroup cols={2}>
+  <Card title="MVC structure" icon="folder-tree" href="/developer/mvc-structure">
+    Understand where each file belongs
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/developer/troubleshooting">
+    Common issues when adding pages
+  </Card>
+</CardGroup>

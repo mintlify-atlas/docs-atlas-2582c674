@@ -1,0 +1,245 @@
+---
+title: "Installation"
+description: "Set up the full server environment for Registro de Asistencia."
+---
+
+This guide covers the complete environment setup: PHP, a web server, and MySQL. Follow these steps when deploying to a development or production server.
+
+## Requirements
+
+| Component  | Minimum version | Notes                                |
+| ---------- | --------------- | ------------------------------------ |
+| PHP        | 7.0             | PHP 7.4+ recommended                 |
+| MySQL      | 5.7             | MariaDB 10.3+ also supported         |
+| Web server | —               | Apache 2.4 or Nginx 1.18+            |
+
+## Directory structure
+
+```
+Registro-Asistencia/
+├── index.php               # Entry point — session check and redirect logic
+├── controlador/
+│   └── controlador.php     # Application controller (stub — requires implementation)
+├── modelo/
+│   └── conexion.php        # Database connection (stub — requires implementation)
+├── vista/
+│   ├── inicio.php          # Dashboard / home page
+│   ├── acerca.php          # About page
+│   ├── layout/
+│   │   ├── topbar.php      # Header, nav, and frontend asset includes
+│   │   ├── sidebar.php     # Sidebar navigation
+│   │   └── footer.php      # Footer scripts (DataTables, SweetAlert2, Google Charts)
+│   └── login/
+│       └── login.php       # Login form
+├── public/
+│   ├── bootstrap5/         # Bootstrap 5 assets
+│   ├── fontawesome/        # Font Awesome icons
+│   ├── chart/              # Chart.js
+│   ├── pnotify/            # pNotify notification library
+│   ├── sweet/              # SweetAlert2
+│   └── app/                # Compiled application CSS and JS
+└── plantilla-php-master/   # Base template files
+```
+
+The application follows an MVC layout:
+
+- `modelo/` — data layer (database queries and connection)
+- `vista/` — presentation layer (HTML templates and page views)
+- `controlador/` — logic layer (request handling and business logic)
+- `public/` — static assets served directly by the web server
+
+<Warning>
+  `modelo/conexion.php` and `controlador/controlador.php` are empty files in the repository. The application will not authenticate users or query the database until you implement these files. See [Database configuration](/configuration/database) for the connection setup.
+</Warning>
+
+## Setup steps
+
+<Steps>
+  <Step title="Install PHP and required extensions">
+    Install PHP 7.4 or later along with the MySQLi extension.
+
+    ```bash
+    # Debian / Ubuntu
+    sudo apt update
+    sudo apt install php php-mysqli php-session
+    ```
+
+    Verify your PHP version:
+
+    ```bash
+    php -v
+    ```
+  </Step>
+
+  <Step title="Install and start MySQL">
+    ```bash
+    # Debian / Ubuntu
+    sudo apt install mysql-server
+    sudo systemctl start mysql
+    sudo systemctl enable mysql
+    ```
+
+    Create the application database and a dedicated user:
+
+    ```bash
+    mysql -u root -p
+    ```
+
+    ```sql
+    CREATE DATABASE registro_asistencia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    CREATE USER 'asistencia_user'@'localhost' IDENTIFIED BY 'strong_password_here';
+    GRANT ALL PRIVILEGES ON registro_asistencia.* TO 'asistencia_user'@'localhost';
+    FLUSH PRIVILEGES;
+    EXIT;
+    ```
+  </Step>
+
+  <Step title="Copy files to the document root">
+    Clone the repository into your web server's document root (or a subdirectory within it):
+
+    ```bash
+    cd /var/www/html
+    git clone https://github.com/d4chigo/Registro-Asistencia.git
+    ```
+
+    If you are deploying to a subdirectory, the application will be reachable at `http://your-server/Registro-Asistencia/`.
+  </Step>
+
+  <Step title="Set file permissions">
+    Ensure the web server process can read all project files:
+
+    ```bash
+    sudo chown -R www-data:www-data /var/www/html/Registro-Asistencia
+    sudo chmod -R 755 /var/www/html/Registro-Asistencia
+    ```
+  </Step>
+
+  <Step title="Configure the web server">
+    Choose your web server and follow the appropriate configuration below.
+
+    <Tabs>
+      <Tab title="Apache">
+        Enable `mod_rewrite` and create a virtual host:
+
+        ```bash
+        sudo a2enmod rewrite
+        ```
+
+        Create `/etc/apache2/sites-available/registro-asistencia.conf`:
+
+        ```apacheconf
+        <VirtualHost *:80>
+            ServerName registro.example.com
+            DocumentRoot /var/www/html/Registro-Asistencia
+
+            <Directory /var/www/html/Registro-Asistencia>
+                Options Indexes FollowSymLinks
+                AllowOverride All
+                Require all granted
+            </Directory>
+
+            ErrorLog ${APACHE_LOG_DIR}/registro-asistencia-error.log
+            CustomLog ${APACHE_LOG_DIR}/registro-asistencia-access.log combined
+        </VirtualHost>
+        ```
+
+        Enable the site and reload Apache:
+
+        ```bash
+        sudo a2ensite registro-asistencia.conf
+        sudo systemctl reload apache2
+        ```
+      </Tab>
+      <Tab title="Nginx">
+        Create `/etc/nginx/sites-available/registro-asistencia`:
+
+        ```nginx
+        server {
+            listen 80;
+            server_name registro.example.com;
+
+            root /var/www/html/Registro-Asistencia;
+            index index.php index.html;
+
+            location / {
+                try_files $uri $uri/ /index.php?$query_string;
+            }
+
+            location ~ \.php$ {
+                include snippets/fastcgi-php.conf;
+                fastcgi_pass unix:/run/php/php7.4-fpm.sock;
+                fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+                include fastcgi_params;
+            }
+
+            location ~ /\.ht {
+                deny all;
+            }
+
+            error_log  /var/log/nginx/registro-asistencia-error.log;
+            access_log /var/log/nginx/registro-asistencia-access.log;
+        }
+        ```
+
+        Enable the site and reload Nginx:
+
+        ```bash
+        sudo ln -s /etc/nginx/sites-available/registro-asistencia /etc/nginx/sites-enabled/
+        sudo nginx -t
+        sudo systemctl reload nginx
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Implement the database connection">
+    Open `modelo/conexion.php` and add your connection code:
+
+    ```php
+    <?php
+    $host     = 'localhost';
+    $usuario  = 'asistencia_user';
+    $clave    = 'strong_password_here';
+    $base     = 'registro_asistencia';
+
+    $conexion = new mysqli($host, $usuario, $clave, $base);
+
+    if ($conexion->connect_error) {
+        die('Error de conexión: ' . $conexion->connect_error);
+    }
+    $conexion->set_charset('utf8');
+    ?>
+    ```
+
+    See [Database configuration](/configuration/database) for full schema setup.
+  </Step>
+
+  <Step title="Verify the installation">
+    Open your browser and navigate to the server address. `index.php` checks for an authenticated session and redirects accordingly:
+
+    - No active session → `vista/login/login.php` (login form)
+    - Active session → `vista/inicio.php` (dashboard)
+
+    If the login page loads, the PHP and web server setup is working correctly.
+
+    <Tip>
+      If you see a blank page or PHP errors, check your web server error log. A common cause is a missing MySQLi extension — confirm with `php -m | grep mysqli`.
+    </Tip>
+  </Step>
+</Steps>
+
+## Next steps
+
+Continue with the configuration guides to complete your setup.
+
+<CardGroup cols={2}>
+  <Card title="Database configuration" icon="database" href="/configuration/database">
+    Connect to MySQL and set up the schema.
+  </Card>
+  <Card title="Session configuration" icon="key" href="/configuration/session">
+    Configure PHP session settings for authentication.
+  </Card>
+  <Card title="Environment configuration" icon="sliders" href="/configuration/environment">
+    Set environment-specific variables.
+  </Card>
+</CardGroup>

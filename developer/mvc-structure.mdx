@@ -1,0 +1,128 @@
+---
+title: "MVC structure"
+description: "Folder layout, naming conventions, and how Models, Views, and Controllers are organized"
+---
+
+Registro de Asistencia follows a three-layer MVC organisation. PHP logic is separated into `modelo/` and `controlador/`, while `vista/` holds all rendered output. Static files live exclusively under `public/`.
+
+## Directory tree
+
+```
+Registro-Asistencia/
+├── index.php                        # Entry point and authentication gate
+│
+├── modelo/
+│   └── conexion.php                 # Database connection (MySQLi)
+│
+├── controlador/
+│   └── controlador.php              # Application controller (stub)
+│
+├── vista/
+│   ├── inicio.php                   # Home / dashboard view
+│   ├── acerca.php                   # About view
+│   ├── layout/
+│   │   ├── topbar.php               # Header partial — opens HTML document
+│   │   ├── sidebar.php              # Sidebar navigation partial
+│   │   └── footer.php               # Footer partial — loads JS, closes document
+│   └── login/
+│       ├── login.php                # Standalone login page
+│       ├── css/                     # Login-only stylesheets
+│       ├── js/                      # Login-only scripts
+│       └── img/                     # Login-only images
+│
+├── public/
+│   ├── app/publico/                 # Main template assets (CSS, JS, fonts)
+│   ├── bootstrap4/                  # Bootstrap 4 (unused, kept from template)
+│   ├── bootstrap5/                  # Bootstrap 5 CSS and JS
+│   ├── chart/                       # Chart.js
+│   ├── css/                         # Miscellaneous CSS
+│   ├── fontawesome/                 # Font Awesome icon set
+│   ├── images/                      # General images
+│   ├── img-inicio/                  # Sidebar navigation icons (PNG)
+│   ├── inicio/                      # Additional page-specific assets
+│   ├── js/                          # Miscellaneous JS
+│   ├── loader/                      # Page loader script
+│   ├── pnotify/                     # pNotify notification library
+│   ├── principal/css/estilos.css    # Custom application styles
+│   └── sweet/                       # SweetAlert2
+│
+└── plantilla-php-master/            # Base template the project was scaffolded from
+```
+
+## Directory reference
+
+### `index.php` — entry point and auth gate
+
+The only PHP file at the project root. It calls `session_start()`, checks `$_SESSION['user']` and `$_SESSION['clave']`, and either redirects the user to the login page or to `vista/inicio.php`. No HTML is rendered here.
+
+### `modelo/conexion.php` — database connection
+
+Intended to hold the MySQLi connection setup. The variable `$conexion` is expected by the commented-out query in `index.php`:
+
+```php
+include './modelo/conexion.php';
+$codigo = $_SESSION['id'];
+$consulta2 = $conexion->query("SELECT * FROM usuario WHERE id_usuario=$codigo");
+$datos2 = $consulta2->fetch_object();
+```
+
+This file is currently empty and must be populated before database queries will work.
+
+### `controlador/controlador.php` — application controller
+
+The central controller. It is currently a stub (empty file). POST submissions from `vista/login/login.php` target `../inicio.php`, so the controller is responsible for intercepting those requests, validating credentials, and setting `$_SESSION['user']` and `$_SESSION['clave']`.
+
+### `vista/` — views
+
+All user-facing pages. Each file renders a complete HTML document by requiring the three shared layout partials from `vista/layout/`. No view generates its own `<html>`, `<head>`, or `<body>` tags — those come from `topbar.php`.
+
+### `vista/layout/` — shared partials
+
+Three partials assemble every page's outer shell:
+
+| Partial | Responsibility |
+|---------|---------------|
+| `topbar.php` | Emits the full `<!doctype html>` document head, opens `<body class="with-side-menu">`, opens `<div id="app">`, and renders the top navigation bar |
+| `sidebar.php` | Renders `<nav class="side-menu">` with the `<ul>` of navigation links |
+| `footer.php` | Loads all JavaScript libraries, initialises DataTables and Google Charts, and closes `</body></html>` |
+
+The `with-side-menu` class on `<body>` activates the template's sidebar layout styles. The `<div id="app">` wrapper opens in `topbar.php` and is closed by the view file itself (the extra `</div>` after `<div class="page-content">`).
+
+### `vista/login/` — standalone login page
+
+`login.php` is self-contained with its own `<html>` document structure. It loads its own local copies of Bootstrap, Font Awesome, and jQuery from the `css/`, `js/`, and `img/` subdirectories alongside it. It does **not** use the shared layout partials.
+
+### `public/` — static assets
+
+No PHP files. All CSS, JavaScript, images, and third-party libraries are served from here. Views reference these assets using relative paths starting with `../public/` (one level up from `vista/`).
+
+### `plantilla-php-master/` — base template
+
+The original template the project was scaffolded from. Kept as a reference. Not executed in the application flow.
+
+## How views include layout partials
+
+Every view in `vista/` follows the same pattern, taken directly from `vista/inicio.php`:
+
+```php
+<?php require('./layout/topbar.php'); ?>
+<?php require('./layout/sidebar.php'); ?>
+
+<div class="page-content">
+    <!-- page content here -->
+</div>
+</div>
+
+<?php require('./layout/footer.php'); ?>
+```
+
+The `</div>` on the line after the closing `</div>` of `.page-content` closes the `<div id="app">` that was opened by `topbar.php`.
+
+<CardGroup cols={2}>
+  <Card title="Architecture overview" icon="sitemap" href="/developer/architecture">
+    Understand how the layers interact at runtime
+  </Card>
+  <Card title="Adding new pages" icon="file-plus" href="/developer/adding-pages">
+    Create a new view using this structure
+  </Card>
+</CardGroup>

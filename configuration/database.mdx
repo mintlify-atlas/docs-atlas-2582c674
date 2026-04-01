@@ -1,0 +1,86 @@
+---
+title: "Database configuration"
+description: "Connecting the application to your MySQL database"
+---
+
+The application uses a MySQLi connection defined in `modelo/conexion.php`. This file is the single source of truth for all database credentials and is included by the controller whenever a query needs to run.
+
+The file is currently an empty placeholder — you must populate it before the application can read or write any data.
+
+## Connection file
+
+Create the connection by adding the following to `modelo/conexion.php`:
+
+```php modelo/conexion.php
+<?php
+$host     = 'localhost';
+$usuario  = 'root';
+$clave    = 'tu_contraseña';
+$base     = 'registro_asistencia';
+
+$conexion = new mysqli($host, $usuario, $clave, $base);
+
+if ($conexion->connect_error) {
+    die('Error de conexión: ' . $conexion->connect_error);
+}
+$conexion->set_charset('utf8');
+```
+
+Once this file is populated, it can be included wherever database access is needed. The `index.php` entry point already contains a commented-out include that follows this pattern:
+
+```php index.php
+//include './modelo/conexion.php';
+
+// $codigo = $_SESSION['id'];
+// $consulta2 = $conexion->query(" select *from usuario where id_usuario=$codigo ");
+// $datos2 = $consulta2->fetch_object();
+```
+
+Uncomment those lines when you are ready to load user data on session start.
+
+## Connection parameters
+
+| Parameter | Variable   | Description                                        |
+|-----------|------------|----------------------------------------------------|
+| Host      | `$host`    | Hostname or IP of the MySQL server. Usually `localhost` for local development. |
+| Username  | `$usuario` | MySQL user account that has access to the database. |
+| Password  | `$clave`   | Password for the MySQL user account.               |
+| Database  | `$base`    | Name of the database schema to connect to.         |
+
+<Warning>
+Do not hardcode credentials directly in `modelo/conexion.php` for production deployments. If the file is ever exposed (e.g., through a misconfigured web server or a repository leak), your database will be compromised.
+</Warning>
+
+<Tip>
+Store credentials outside the web root in a PHP config file or use environment variables loaded via `$_ENV` or `getenv()`. For example, place a `config.php` one directory above the project root and `include` it from `conexion.php`. This file will never be served directly by the web server.
+</Tip>
+
+## Setting up the database
+
+<Steps>
+  <Step title="Create the database">
+    Log in to MySQL and create the schema that matches the `$base` variable:
+
+    ```bash
+    mysql -u root -p
+    ```
+
+    ```sql
+    CREATE DATABASE registro_asistencia CHARACTER SET utf8 COLLATE utf8_general_ci;
+    ```
+  </Step>
+
+  <Step title="Run the schema">
+    The table definitions must be created by the developer. Write and execute a `.sql` file containing your `CREATE TABLE` statements for entities such as `usuario`, `asistencia`, and any others required by the application.
+
+    ```bash
+    mysql -u root -p registro_asistencia < schema.sql
+    ```
+
+    There is no bundled migration tool — maintain your schema file manually alongside the project.
+  </Step>
+
+  <Step title="Update conexion.php">
+    Edit `modelo/conexion.php` with the credentials that match your environment, then verify the connection by loading `index.php` in a browser. A blank page or redirect means the connection succeeded; a `die()` message indicates a credential or host problem.
+  </Step>
+</Steps>

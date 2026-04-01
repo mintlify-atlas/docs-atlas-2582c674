@@ -1,0 +1,80 @@
+---
+title: "Attendance Tracking"
+description: "Registering and viewing employee attendance records"
+---
+
+## Overview
+
+Attendance tracking is the core function of Registro de Asistencia. The application is designed to help supermarket administrators record when employees are present and to provide a searchable, paginated view of all attendance entries.
+
+The main dashboard (`vista/inicio.php`) serves as the attendance overview hub. It is the first page you land on after logging in and is accessible at any time from the **INICIO** item in the sidebar.
+
+## Browsing attendance records
+
+Attendance records are displayed in a DataTables-powered table (table ID `#example`). DataTables is initialized in `footer.php` with full Spanish localization:
+
+```javascript
+$('#example').DataTable({
+    responsive: true,
+    "language": {
+        "sLengthMenu":  "Mostrar _MENU_ registros",
+        "sSearch":      "Buscar:",
+        "sInfo":        "Registros del _START_ al _END_ de _TOTAL_ registros",
+        "sInfoEmpty":   "Registros del 0 al 0 de 0 registros",
+        "sZeroRecords": "No se encontraron resultados",
+        "sEmptyTable":  "Ningún dato disponible en esta tabla =(",
+        "oPaginate": {
+            "sFirst":    "Primero",
+            "sLast":     "Último",
+            "sNext":     "Siguiente",
+            "sPrevious": "Anterior"
+        }
+    }
+});
+```
+
+The table provides the following capabilities out of the box:
+
+| Feature | Label shown in UI |
+|---|---|
+| Search input | **Buscar:** |
+| Page length selector | **Mostrar _N_ registros** |
+| Record count indicator | **Registros del X al Y de Z registros** |
+| Sortable columns | Click any column header to sort ascending or descending |
+| Pagination controls | Primero / Anterior / Siguiente / Último |
+
+<Tip>
+  Use the **Buscar:** search bar at the top of the table to filter attendance records instantly. DataTables searches across all visible columns simultaneously, so you can type an employee name, date, or any other value to narrow the list without reloading the page.
+</Tip>
+
+## Registering attendance
+
+Attendance registration is the primary workflow for daily operations. The expected flow for recording an employee's attendance is:
+
+<Steps>
+  <Step title="Navigate to the dashboard">
+    Log in and go to the **INICIO** section via the sidebar. The attendance overview table loads automatically.
+  </Step>
+  <Step title="Open the registration form">
+    Use the registration control on the dashboard to open the attendance entry form. Fill in the required employee and time details.
+  </Step>
+  <Step title="Submit the record">
+    Submit the form. The new entry is saved to the database and the table refreshes to include the latest record.
+  </Step>
+  <Step title="Confirm the entry">
+    SweetAlert2 displays a confirmation dialog or success notification once the record is saved successfully.
+  </Step>
+</Steps>
+
+## Notifications
+
+The application uses SweetAlert2 (`sweetalert2.js`) for confirmation dialogs and result feedback when attendance records are created, updated, or deleted. pNotify is also available for non-blocking toast notifications.
+
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View attendance trends as visual charts on the dashboard.
+  </Card>
+  <Card title="Appointments" icon="calendar" href="/features/appointments">
+    Schedule and manage employee appointments alongside attendance.
+  </Card>
+</CardGroup>

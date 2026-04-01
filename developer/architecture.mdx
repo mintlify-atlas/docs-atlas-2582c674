@@ -1,0 +1,110 @@
+---
+title: "Architecture overview"
+description: "How Registro de Asistencia is structured and how its components interact"
+---
+
+Registro de Asistencia is a PHP web application that follows a lightweight MVC pattern. The entry point at `index.php` handles authentication gating, and all rendered output is assembled by PHP views that pull in shared layout partials.
+
+## Request / response flow
+
+Every request enters through `index.php`. Depending on session state, the user is either sent to the login page or forwarded to the home view.
+
+```
+Browser request
+      │
+      ▼
+  index.php
+  session_start()
+      │
+      ├─── $_SESSION['user'] and $_SESSION['clave'] are empty?
+      │          │
+      │          ▼ YES
+      │    vista/login/login.php
+      │    (user submits credentials via POST → ../inicio.php)
+      │
+      └─── Session is valid?
+                 │
+                 ▼ YES
+           vista/inicio.php
+                 │
+                 ├── require('./layout/topbar.php')   ← opens <html>, <head>, <body>, <div id="app">
+                 ├── require('./layout/sidebar.php')  ← renders <nav class="side-menu">
+                 ├── <div class="page-content"> … </div>
+                 └── require('./layout/footer.php')   ← loads JS, closes </body></html>
+```
+
+1. The browser hits `index.php`.
+2. `session_start()` is called and `$_SESSION['user']` and `$_SESSION['clave']` are checked.
+3. If either variable is empty, the user is redirected to `vista/login/login.php`.
+4. If both variables are set, the user is redirected to `vista/inicio.php`.
+5. Each view assembles its full HTML by requiring the three shared layout partials: `topbar.php`, `sidebar.php`, and `footer.php`.
+
+## Application layers
+
+### Model — `modelo/`
+
+Contains database access code. The connection file is `modelo/conexion.php`, which is intended to hold a MySQLi connection instance. The connection is referenced in `index.php` (currently commented out) as `$conexion`.
+
+### View — `vista/`
+
+All user-facing PHP files live here. Views are not templates in the traditional sense — each file is a full page that stitches itself together by requiring the layout partials from `vista/layout/`.
+
+| File | Purpose |
+|------|---------|
+| `vista/inicio.php` | Home / dashboard page |
+| `vista/acerca.php` | About page |
+| `vista/login/login.php` | Standalone login page with its own assets |
+| `vista/layout/topbar.php` | Shared header partial — opens the HTML document |
+| `vista/layout/sidebar.php` | Shared sidebar navigation partial |
+| `vista/layout/footer.php` | Shared footer partial — loads all JS, closes the document |
+
+### Controller — `controlador/`
+
+`controlador/controlador.php` is the application controller. It is currently a stub (empty file) and is where POST handlers for authentication and business logic should be implemented.
+
+## Static assets — `public/`
+
+All files served directly to the browser (no PHP execution) live under `public/`. The directory is referenced from views using relative paths such as `../public/...`.
+
+| Path | Contents |
+|------|----------|
+| `public/bootstrap5/` | Bootstrap 5 CSS and JS bundles |
+| `public/fontawesome/` | Font Awesome icon font and CSS |
+| `public/app/publico/js/lib/jquery/` | jQuery |
+| `public/chart/` | Chart.js (`chart.js`) |
+| `public/app/publico/js/lib/datatables-net/` | DataTables plugin |
+| `public/pnotify/` | pNotify notification library (CSS + JS) |
+| `public/sweet/` | SweetAlert2 (CSS + JS) |
+| `public/principal/css/estilos.css` | Custom application styles |
+| `public/img-inicio/` | Sidebar navigation icons |
+| `public/loader/` | Page loader script |
+
+### JavaScript libraries loaded per page
+
+The following scripts are included in every page via the layout partials:
+
+- **jQuery** — `public/app/publico/js/lib/jquery/jquery.min.js` (footer)
+- **Bootstrap 5** — `public/bootstrap5/js/popper.min.js` + CDN bundle (footer)
+- **Alpine.js** — CDN (`cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x`) loaded in `<head>` via `topbar.php`
+- **Chart.js** — `public/chart/chart.js` loaded in `<head>` via `topbar.php`
+- **DataTables** — `public/app/publico/js/lib/datatables-net/datatables.min.js` (footer)
+- **pNotify** — `public/pnotify/js/pnotify.js` + buttons (topbar `<head>`)
+- **SweetAlert2** — `public/sweet/js/sweetalert2.js` (footer)
+- **Google Charts** — loaded from CDN via `google.charts.load('current', {packages: ['corechart']})` in `footer.php`
+
+### CSS frameworks loaded per page
+
+- **Bootstrap 5** — `public/bootstrap5/css/bootstrap.min.css`
+- **Font Awesome** — `public/fontawesome/css/all.min.css` and `fontawesome.min.css`
+- **DataTables** — `public/app/publico/css/lib/datatables-net/datatables.min.css`
+- **pNotify** — `public/pnotify/css/pnotify.css`
+- **Custom styles** — `public/principal/css/estilos.css`
+
+<CardGroup cols={2}>
+  <Card title="MVC structure" icon="folder-tree" href="/developer/mvc-structure">
+    Explore the full directory layout and naming conventions
+  </Card>
+  <Card title="Adding new pages" icon="file-plus" href="/developer/adding-pages">
+    Step-by-step guide to creating new views
+  </Card>
+</CardGroup>

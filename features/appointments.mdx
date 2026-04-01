@@ -1,0 +1,53 @@
+---
+title: "Appointments"
+description: "Scheduling and managing employee appointments (citas)"
+---
+
+## Overview
+
+The appointments feature (known as **citas** in the application) lets you schedule and track employee appointments alongside attendance records. You access all appointment functionality from the **CITAS** section in the sidebar.
+
+<Note>
+  The CITAS section in the sidebar is a collapsible menu item. Click **CITAS** to expand it and reveal the two sub-items: **Registrar cita** and **Lista de citas**.
+</Note>
+
+## Sidebar navigation
+
+```
+CITAS
+├── Registrar cita    (create a new appointment)
+└── Lista de citas    (view all appointments)
+```
+
+The sidebar is defined in `vista/layout/sidebar.php` and is present on every authenticated page.
+
+## How to register an appointment
+
+<Steps>
+  <Step title="Open the CITAS menu">
+    In the left sidebar, click **CITAS**. The sub-menu expands to show **Registrar cita** and **Lista de citas**.
+  </Step>
+  <Step title="Click Registrar cita">
+    Select **Registrar cita** from the sub-menu. The appointment registration form opens.
+  </Step>
+  <Step title="Fill in the appointment details">
+    Complete the form fields for the new appointment and submit. The sidebar links for **Registrar cita** and **Lista de citas** are defined in `vista/layout/sidebar.php` — the destination pages are ready to be implemented in `vista/`.
+  </Step>
+</Steps>
+
+## Viewing the appointment list
+
+Select **Lista de citas** from the CITAS sub-menu to see all scheduled appointments. When you implement this view, use a `<table id="example">` to get automatic DataTables support — pagination, Spanish-language labels, and a live **Buscar:** search bar are already initialized in `footer.php` for any element with that id.
+
+<Note>
+  The appointment list and registration pages are referenced in the sidebar but their view files are not yet created in the repository. Add them as new PHP files under `vista/` — see [Adding new pages](/developer/adding-pages) for the pattern.
+</Note>
+
+<CardGroup cols={2}>
+  <Card title="Attendance tracking" icon="calendar-check" href="/features/attendance">
+    Register and browse employee attendance records.
+  </Card>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    View attendance data as interactive charts.
+  </Card>
+</CardGroup>

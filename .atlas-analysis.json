@@ -1,0 +1,56 @@
+{
+  "projectType": "saas",
+  "projectName": "Registro de Asistencia",
+  "projectDescription": "A PHP web application for managing and tracking employee attendance at a supermarket, with session-based authentication and an MVC architecture.",
+  "theme": "almond",
+  "primaryColor": "#008ffb",
+  "lightColor": "#16b4fc",
+  "darkColor": "#0d2730",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "installation"]
+          },
+          {
+            "group": "Features",
+            "pages": ["features/authentication", "features/attendance", "features/appointments", "features/dashboard"]
+          },
+          {
+            "group": "Configuration",
+            "pages": ["configuration/database", "configuration/session", "configuration/environment"]
+          },
+          {
+            "group": "Developer Guide",
+            "pages": ["developer/architecture", "developer/mvc-structure", "developer/adding-pages", "developer/troubleshooting"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Session-based user authentication with login/logout",
+    "Employee attendance registration and tracking",
+    "Appointment (citas) scheduling and listing",
+    "Dashboard with interactive charts (Chart.js, Google Charts)",
+    "Responsive UI with Bootstrap 5 and sidebar navigation",
+    "DataTables integration for tabular data display",
+    "SweetAlert2 notifications and pNotify alerts",
+    "MVC architecture separating model, view, and controller layers"
+  ],
+  "publicApiSurface": [
+    "GET / — Entry point; redirects to login or dashboard based on session",
+    "POST ../inicio.php — Login form submission (usuario, password)",
+    "vista/login/login.php — Login page",
+    "vista/inicio.php — Dashboard/home page",
+    "vista/acerca.php — About page",
+    "modelo/conexion.php — Database connection model",
+    "controlador/controlador.php — Application controller",
+    "vista/layout/topbar.php — Shared header layout partial",
+    "vista/layout/sidebar.php — Shared sidebar navigation partial",
+    "vista/layout/footer.php — Shared footer with JS includes"
+  ]
+}

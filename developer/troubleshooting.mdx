@@ -1,0 +1,71 @@
+---
+title: "Troubleshooting"
+description: "Common issues and how to resolve them when running Registro de Asistencia."
+---
+
+<Note>
+For configuration-related issues, see [Database configuration](/configuration/database) and [Session configuration](/configuration/session).
+</Note>
+
+<AccordionGroup>
+  <Accordion title="Blank page or infinite redirect after submitting the login form">
+    The login form POSTs to `../inicio.php` with fields `usuario` and `password`. If `controlador/controlador.php` has not been implemented, the session variables `$_SESSION['user']` and `$_SESSION['clave']` are never set. `index.php` then redirects back to the login page indefinitely.
+
+    **Fix:** Implement the form handler in `controlador/controlador.php` (or in `inicio.php` directly) to validate credentials against the database and set the session variables before calling `header('location:...')`.
+  </Accordion>
+
+  <Accordion title="Redirected to login even though credentials are correct">
+    `index.php` checks that both `$_SESSION['user']` and `$_SESSION['clave']` are non-empty. If either is missing, the redirect to login fires.
+
+    **Fix:** Confirm your controller sets both keys:
+
+    ```php
+    $_SESSION['user'] = $usuario;
+    $_SESSION['clave'] = $clave;
+    ```
+
+    Also verify `session_start()` is called before any output and before `header()`.
+  </Accordion>
+
+  <Accordion title="CSS or JS assets returning 404">
+    Asset paths in `vista/layout/topbar.php` are relative — for example, `../public/app/publico/css/main.css`. These paths assume the view files live exactly one level below the project root inside `vista/`.
+
+    **Fix:** Do not move files out of their original directories. If you need to serve from a different path, update every `../public/` reference in `topbar.php` and `footer.php`.
+  </Accordion>
+
+  <Accordion title="Charts not rendering on the dashboard">
+    Google Charts is loaded from CDN and requires outbound internet access. If the chart div stays empty, open the browser console and check for network errors on `www.gstatic.com`.
+
+    Chart.js is loaded locally from `public/chart/chart.js`. If that file is missing, Chart.js-based charts will also fail silently.
+
+    **Fix:** Ensure the server can reach the internet for Google Charts. Verify `public/chart/chart.js` exists.
+  </Accordion>
+
+  <Accordion title="DataTable not initializing on a new page">
+    `footer.php` initializes DataTables on the element with `id="example"`:
+
+    ```js
+    $('#example').DataTable({ ... });
+    ```
+
+    If your table uses a different `id`, DataTables will not pick it up.
+
+    **Fix:** Give your table `id="example"`, or add a second DataTable call in `footer.php` targeting your custom id.
+  </Accordion>
+
+  <Accordion title="Session not persisting when navigating between pages">
+    View files like `vista/inicio.php` and `vista/acerca.php` have `session_start()` commented out. Without it, `$_SESSION` is unavailable on those pages.
+
+    **Fix:** Uncomment (or add) `session_start()` at the top of every protected view file, and add the session guard:
+
+    ```php
+    <?php
+    session_start();
+    if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+        header('location:login/login.php');
+        exit;
+    }
+    ?>
+    ```
+  </Accordion>
+</AccordionGroup>

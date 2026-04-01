@@ -1,0 +1,129 @@
+---
+title: "Dashboard"
+description: "Visualizing attendance data with charts and summaries"
+---
+
+## Overview
+
+The dashboard (`vista/inicio.php`) is the first page you see after logging in. It acts as the central hub of the application, providing an at-a-glance view of attendance data through interactive charts and linking to all major features via the sidebar.
+
+## Layout
+
+The dashboard is assembled from three PHP layout components:
+
+| Component | File | Role |
+|---|---|---|
+| Top bar | `vista/layout/topbar.php` | Header with user menu and navigation toggle |
+| Sidebar | `vista/layout/sidebar.php` | Left-side navigation menu |
+| Footer | `vista/layout/footer.php` | JavaScript libraries and chart initialization |
+
+```php
+<?php require('./layout/topbar.php'); ?>
+<?php require('./layout/sidebar.php'); ?>
+
+<div class="page-content">
+    <!-- dashboard content -->
+</div>
+
+<?php require('./layout/footer.php'); ?>
+```
+
+## Top bar
+
+The header displays the **Administrador** label and a user avatar button. Clicking the avatar opens a dropdown menu:
+
+| Menu item | Action |
+|---|---|
+| **Perfil** | View the current user's profile |
+| **Cambiar contraseña** | Update the login password |
+| **salir** | Log out and return to the login page |
+
+A sidebar toggle button is also present in the header for collapsing or expanding the left navigation panel on smaller screens.
+
+## Sidebar navigation
+
+The sidebar provides access to all main sections of the application:
+
+| Menu item | Destination |
+|---|---|
+| **INICIO** | `inicio.php` — returns to the dashboard |
+| **CITAS** | Expandable menu with **Registrar cita** and **Lista de citas** sub-items |
+| **ACERCA DE** | `acerca.php` — information about the application |
+
+## Attendance chart
+
+The dashboard renders an area chart powered by **Google Charts** that visualizes attendance values across days of the week. The chart is initialized in `footer.php` using `google.visualization.AreaChart`:
+
+```javascript
+google.charts.load('current', { 'packages': ['corechart'] });
+google.charts.setOnLoadCallback(drawChart);
+
+function drawChart() {
+    var dataTable = new google.visualization.DataTable();
+    dataTable.addColumn('string', 'Day');
+    dataTable.addColumn('number', 'Values');
+    dataTable.addRows([
+        ['MON', 130],
+        ['TUE', 130],
+        ['WED', 180],
+        ['THU', 175],
+        ['FRI', 200],
+        ['SAT', 170],
+        ['SUN', 250],
+        ['MON', 220],
+        ['TUE', 220]
+    ]);
+}
+```
+
+### Chart styling
+
+The chart uses a custom color scheme that matches the application's dark-blue theme:
+
+| Property | Value |
+|---|---|
+| Background fill | `#008ffb` |
+| Line color | `#fff` |
+| Gridline color | `#1ba0fc` |
+| Baseline color | `#16b4fc` |
+| Area opacity | `0.18` |
+| Curve type | `function` (smooth curve) |
+| Point shape | Circle, 5px radius |
+
+Axis labels are rendered in white (`#fff`) using the Proxima Nova font at 11px. The chart resizes automatically when the browser window is resized.
+
+### Chart area rendered to
+
+The chart is drawn into the element with `id="chart_div"`:
+
+```javascript
+var chart = new google.visualization.AreaChart(
+    document.getElementById('chart_div')
+);
+chart.draw(dataTable, options);
+```
+
+## Additional charting library
+
+In addition to Google Charts, **Chart.js** is loaded via the top bar for use in supplementary visualizations:
+
+```html
+<script src="../public/chart/chart.js"></script>
+```
+
+This allows Chart.js-based components to be added to the dashboard or other pages without additional setup.
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="lock" href="/features/authentication">
+    Learn how login and session management work.
+  </Card>
+  <Card title="Attendance tracking" icon="calendar-check" href="/features/attendance">
+    Register and browse employee attendance records.
+  </Card>
+  <Card title="Appointments" icon="calendar" href="/features/appointments">
+    Schedule and manage employee appointments (citas).
+  </Card>
+  <Card title="Introduction" icon="house" href="/introduction">
+    Back to the project overview.
+  </Card>
+</CardGroup>

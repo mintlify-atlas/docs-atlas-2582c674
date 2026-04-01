@@ -1,0 +1,144 @@
+---
+title: "Environment setup"
+description: "Configuring the application for different deployment environments"
+---
+
+This page covers the server-level requirements and directory structure that must be in place before the application runs correctly.
+
+## Requirements
+
+| Requirement       | Details                                                                 |
+|-------------------|-------------------------------------------------------------------------|
+| PHP version       | 7.4 or higher (MySQLi extension must be enabled)                        |
+| Web server        | Apache 2.4+ or Nginx                                                    |
+| MySQL             | 5.7+ or MariaDB 10.3+                                                   |
+| File permissions  | The web server user (e.g., `www-data`) needs read access to all files   |
+
+## Key environment considerations
+
+**Web server document root** — The project root (`Registro-Asistencia/`) must sit inside (or be aliased into) the web server's document root. All redirects and includes in the code use paths relative to this root.
+
+**PHP version** — PHP 7.4 or higher is recommended. The application uses `mysqli`, which requires the `php-mysqli` extension to be enabled. Verify with `php -m | grep mysqli`.
+
+**File permissions** — The web server process user needs read access to all project files. No directory needs write access unless you add file upload functionality.
+
+**Base URL paths** — Asset references in `vista/layout/topbar.php` use the relative prefix `../public/`, for example:
+
+```php vista/layout/topbar.php
+<link href="../public/bootstrap5/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../public/fontawesome/css/all.min.css">
+<script src="../public/chart/chart.js"></script>
+```
+
+These paths resolve correctly only when view files sit one level below the project root (inside `vista/`). Do not move files between directories without updating all asset references.
+
+<Tip>
+Keep the `public/` folder and its subdirectory structure intact. Every CSS, JS, and font asset in the application is referenced by a relative path anchored to `../public/`. Renaming or restructuring `public/` will break all stylesheets and scripts across every view.
+</Tip>
+
+## Directory structure
+
+The following layout must be preserved for the application to work correctly:
+
+```
+Registro-Asistencia/
+├── index.php
+├── controlador/
+│   └── controlador.php
+├── modelo/
+│   └── conexion.php
+├── vista/
+│   ├── inicio.php
+│   ├── acerca.php
+│   ├── layout/
+│   │   ├── topbar.php
+│   │   ├── sidebar.php
+│   │   └── footer.php
+│   └── login/
+│       ├── login.php
+│       ├── css/
+│       ├── img/
+│       └── js/
+└── public/
+    ├── app/
+    ├── bootstrap5/
+    ├── chart/
+    ├── fontawesome/
+    └── ...
+```
+
+## Web server configuration
+
+<Tabs>
+  <Tab title="Apache">
+    Enable `mod_rewrite` and point the virtual host's `DocumentRoot` at the project directory. A minimal virtual host configuration:
+
+    ```apacheconf
+    <VirtualHost *:80>
+        ServerName registro.local
+        DocumentRoot /var/www/html/Registro-Asistencia
+
+        <Directory /var/www/html/Registro-Asistencia>
+            Options -Indexes +FollowSymLinks
+            AllowOverride All
+            Require all granted
+        </Directory>
+
+        ErrorLog ${APACHE_LOG_DIR}/registro_error.log
+        CustomLog ${APACHE_LOG_DIR}/registro_access.log combined
+    </VirtualHost>
+    ```
+
+    If you use an `.htaccess` file to handle routing, ensure `AllowOverride All` is set as shown above.
+
+    Restart Apache after any configuration change:
+
+    ```bash
+    sudo systemctl restart apache2
+    ```
+  </Tab>
+  <Tab title="Nginx">
+    Point the `root` directive at the project directory and pass PHP files to PHP-FPM:
+
+    ```nginx
+    server {
+        listen 80;
+        server_name registro.local;
+        root /var/www/html/Registro-Asistencia;
+        index index.php;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location ~ \.php$ {
+            fastcgi_pass unix:/run/php/php8.1-fpm.sock;
+            fastcgi_index index.php;
+            fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+            include fastcgi_params;
+        }
+
+        location ~ /\.ht {
+            deny all;
+        }
+    }
+    ```
+
+    Adjust the `fastcgi_pass` socket path to match your installed PHP-FPM version. Reload Nginx after changes:
+
+    ```bash
+    sudo systemctl reload nginx
+    ```
+  </Tab>
+</Tabs>
+
+## Related configuration
+
+<CardGroup cols={2}>
+  <Card title="Database configuration" icon="database" href="/configuration/database">
+    Set up the MySQLi connection in `modelo/conexion.php` and create the database schema.
+  </Card>
+  <Card title="Session configuration" icon="lock" href="/configuration/session">
+    Understand how PHP sessions protect the application and what to enable before going to production.
+  </Card>
+</CardGroup>

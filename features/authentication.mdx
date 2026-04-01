@@ -1,0 +1,76 @@
+---
+title: "Authentication"
+description: "How to log in and manage your session in Registro de Asistencia"
+---
+
+## Overview
+
+Registro de Asistencia uses PHP session-based authentication. Every page in the application checks for an active session before rendering. If no valid session is found, the application redirects you to the login page automatically.
+
+## Login flow
+
+<Steps>
+  <Step title="Visit the application">
+    Open the application at `index.php`. The session check runs immediately:
+
+    ```php
+    session_start();
+    if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+        header('location:./vista/login/login.php');
+    }
+    ```
+
+    If `$_SESSION['user']` or `$_SESSION['clave']` is empty, you are redirected to `vista/login/login.php`.
+  </Step>
+  <Step title="Enter your credentials">
+    On the login page, fill in the two fields:
+
+    | Field | Name attribute | Type |
+    |---|---|---|
+    | Username | `usuario` | `text` |
+    | Password | `password` | `password` |
+
+    A password visibility toggle (eye icon) lets you reveal the password as you type.
+  </Step>
+  <Step title="Submit the form">
+    Click the **INICIAR SESION** button (`name="btningresar"`, `type="submit"`). The form submits via `POST` to `action="../inicio.php"`:
+
+    ```html
+    <form method="POST" action="../inicio.php">
+    ```
+  </Step>
+  <Step title="Session established">
+    After successful authentication, the controller sets `$_SESSION['user']` and `$_SESSION['clave']`, then redirects to `vista/inicio.php` — the main dashboard. From this point, all pages are accessible until you log out.
+  </Step>
+</Steps>
+
+<Note>
+  The login form includes an **"Olvidé mi contraseña"** (forgot password) link. In the current version of the application, this link does not navigate to a password recovery page — it is a placeholder for future functionality.
+</Note>
+
+## Logout flow
+
+To end your session, open the user menu in the top-right corner of the header and click **salir**. This navigates your browser to `./login/login.php`, returning you to the login screen.
+
+```html
+<a class="dropdown-item" href="./login/login.php">salir</a>
+```
+
+## User menu
+
+While logged in, clicking your avatar in the top bar opens a dropdown menu with the following options:
+
+| Option | Description |
+|---|---|
+| **Perfil** | View your user profile |
+| **Cambiar contraseña** | Update your login password |
+| **salir** | Log out and return to the login page |
+
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="chart-line" href="/features/dashboard">
+    The first page you see after logging in.
+  </Card>
+  <Card title="Attendance tracking" icon="calendar-check" href="/features/attendance">
+    Register and view employee attendance records.
+  </Card>
+</CardGroup>

@@ -1,0 +1,69 @@
+---
+title: "Session configuration"
+description: "How PHP sessions protect the application and manage user state"
+---
+
+The application uses PHP native sessions to track authenticated users. Session handling is centralized in `index.php`, which acts as the single entry point and enforces authentication before routing to any view.
+
+## How session checks work
+
+`index.php` calls `session_start()` as its very first statement, then inspects two session keys to decide where to send the user:
+
+```php index.php
+<?php
+session_start();
+if (empty($_SESSION['user']) and empty($_SESSION['clave'])) {
+    header('location:./vista/login/login.php');
+} else {
+    header('location:./vista/inicio.php');
+}
+```
+
+The logic is straightforward:
+
+- If **both** `$_SESSION['user']` and `$_SESSION['clave']` are empty (i.e., no active session), the user is redirected to the login form at `vista/login/login.php`.
+- If either key has a value, the user is considered authenticated and is forwarded to `vista/inicio.php`.
+
+## Session keys
+
+| Key                  | Purpose                                                                         |
+|----------------------|---------------------------------------------------------------------------------|
+| `$_SESSION['user']`  | Stores the authenticated username. Set by the login controller on success.     |
+| `$_SESSION['clave']` | Stores the user's password or session key. Used together with `user` to confirm an active session. |
+
+Both keys must be populated by the login controller (`controlador/controlador.php`) after a successful credential check.
+
+## Where session_start() is called
+
+`session_start()` runs once, in `index.php`. Individual view files such as `inicio.php` and `acerca.php` currently have their own `session_start()` calls commented out — those calls are not needed as long as every request flows through `index.php` first.
+
+If any view is accessed directly by URL (bypassing `index.php`), it will not have an active session and the user will appear unauthenticated.
+
+<Note>
+Each protected view file should independently validate that `$_SESSION['user']` is set. This prevents direct URL access from bypassing authentication entirely. The checks are currently commented out in the view files.
+</Note>
+
+<Warning>
+Before deploying to production, uncomment or re-add the session validation block at the top of every protected view. Without it, a user who knows the direct URL to `vista/inicio.php` or any other view can access it without logging in.
+
+Add the following guard to the top of each protected view file:
+
+```php
+<?php
+session_start();
+if (empty($_SESSION['user']) && empty($_SESSION['clave'])) {
+    header('location: /vista/login/login.php');
+    exit;
+}
+```
+</Warning>
+
+## Login form
+
+The login form in `vista/login/login.php` submits credentials via `POST` to the relative path `../inicio.php`:
+
+```php vista/login/login.php
+<form method="POST" action="../inicio.php">
+```
+
+The controller at that path is responsible for verifying credentials against the database and writing the session keys before redirecting the user back through `index.php`.
